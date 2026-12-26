@@ -13,7 +13,7 @@ enum Recorrido {
 
     static func hacer(ir: @escaping (Seccion) -> Void, estado: EstadoApp) async {
         guard activo else { return }
-        colocarVentana()
+        for _ in 0..<30 where !colocarVentana() { try? await Task.sleep(for: .milliseconds(100)) }
         while estado.revisando { try? await Task.sleep(for: .milliseconds(100)) }
         let pasos: [(Seccion, Double)] = [(.inicio, 3.2), (.aparatos, 3.0), (.velocidad, 0.8)]
         for (seccion, segundos) in pasos {
@@ -29,9 +29,18 @@ enum Recorrido {
         NSApp.terminate(nil)
     }
 
-    private static func colocarVentana() {
+    /// Coloca la ventana y la pone por encima de todo, para que nada la tape mientras se graba.
+    @discardableResult
+    private static func colocarVentana() -> Bool {
         guard let pantalla = NSScreen.main?.visibleFrame,
-              let ventana = NSApp.windows.first(where: { $0.title == "Red de casa" }) else { return }
+              let ventana = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else { return false }
         ventana.setFrame(NSRect(x: pantalla.minX, y: pantalla.maxY - tamano.height, width: tamano.width, height: tamano.height), display: true)
+        ventana.level = .floating
+        NSApp.activate()
+        ventana.makeKeyAndOrderFront(nil)
+        ventana.orderFrontRegardless()
+        // Aparta el puntero a la esquina de abajo a la derecha para que no salga en el vídeo.
+        if let total = NSScreen.main?.frame { CGWarpMouseCursorPosition(CGPoint(x: total.maxX - 4, y: total.maxY - 4)) }
+        return true
     }
 }
