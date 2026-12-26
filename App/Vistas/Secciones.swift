@@ -1,3 +1,4 @@
+import AppKit
 import RedKit
 import SwiftUI
 
@@ -16,14 +17,16 @@ struct VistaInicio: View {
             if let error = estado.error {
                 Label(error, systemImage: "exclamationmark.bubble").foregroundStyle(.orange)
             }
-            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                GridRow {
-                    atajo(.aparatos, valor: "\(estado.aparatos.count)", texto: "aparatos conectados")
-                    atajo(.seguridad, valor: estado.informeSeguridad.map { "\($0.nota)/10" } ?? "—", texto: "nota de seguridad")
-                }
-                GridRow {
-                    atajo(.velocidad, valor: estado.velocidad.map { "\(Int($0.bajadaMbps)) Mb/s" } ?? "Medir", texto: "de bajada")
-                    atajo(.wifi, valor: estado.wifi.map { "\($0.senalDBm) dBm" } ?? "—", texto: "señal Wi-Fi")
+            GrupoCristal(separacion: 12) {
+                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow {
+                        atajo(.aparatos, valor: "\(estado.aparatos.count)", texto: "aparatos conectados")
+                        atajo(.seguridad, valor: estado.informeSeguridad.map { "\($0.nota)/10" } ?? "—", texto: "nota de seguridad")
+                    }
+                    GridRow {
+                        atajo(.velocidad, valor: estado.velocidad.map { "\(Int($0.bajadaMbps)) Mb/s" } ?? "Medir", texto: "de bajada")
+                        atajo(.wifi, valor: estado.wifi.map { "\($0.senalDBm) dBm" } ?? "—", texto: "señal Wi-Fi")
+                    }
                 }
             }
         }
@@ -33,12 +36,14 @@ struct VistaInicio: View {
         Button { seccion = s } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Label(s.titulo, systemImage: s.simbolo).font(.caption).foregroundStyle(.secondary)
-                Text(valor).font(.title2.bold())
+                Text(valor).font(.title2.bold().monospacedDigit())
+                    .contentTransition(.numericText())
                 Text(texto).font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+            .cristal(radio: 16, interactivo: true)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("atajo-\(s.rawValue)")
@@ -48,6 +53,8 @@ struct VistaInicio: View {
 struct VistaAparatos: View {
     @Environment(EstadoApp.self) private var estado
     @State private var detalles = false
+    @State private var aparecido = false
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -55,7 +62,7 @@ struct VistaAparatos: View {
                 ? "Lo que el router dice que está conectado ahora."
                 : "Lo que tu Mac ha visto en la red hace poco. Conecta tu router en «Mi router» para verlo todo.")
             Toggle("Ver detalles técnicos (IP y MAC)", isOn: $detalles).toggleStyle(.switch)
-            ForEach(estado.aparatos) { a in
+            ForEach(Array(estado.aparatos.enumerated()), id: \.element.id) { indice, a in
                 let id = Fabricantes.identificar(mac: a.mac, nombreDeRed: a.nombreDeRed, conexion: a.conexion)
                 HStack(spacing: 14) {
                     Image(systemName: id.tipo.simbolo).font(.title2).frame(width: 36)
@@ -74,7 +81,8 @@ struct VistaAparatos: View {
                     Spacer()
                 }
                 .padding(10)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+                .cristal(radio: 12)
+                .entraEnFila(indice, aparecido: aparecido, reducir: reducir)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("aparato")
             }
@@ -83,6 +91,7 @@ struct VistaAparatos: View {
             }
             HStack { Text("¿Qué es una"); Termino(palabra: "MAC"); Text("?") }.font(.caption)
         }
+        .onAppear { aparecido = true }
     }
 }
 
@@ -107,6 +116,7 @@ struct VistaSeguridad: View {
 
 struct VistaVelocidad: View {
     @Environment(EstadoApp.self) private var estado
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
         @Bindable var estado = estado
@@ -120,20 +130,29 @@ struct VistaVelocidad: View {
                 Termino(palabra: "Mb/s")
             }
             Button {
+                guard !estado.midiendo else { return }
                 Task { await estado.medirVelocidad() }
             } label: {
                 Label(estado.midiendo ? "Midiendo… (unos 20 segundos)" : "Medir ahora", systemImage: "speedometer")
+                    .modifier(GiraMientras(activo: estado.midiendo))
             }
+            .botonPrincipal()
             .controlSize(.large)
-            .disabled(estado.midiendo)
+            // Sin .disabled: el cristal destacado apagado se queda en blanco y no se lee «Midiendo…».
+            .accessibilityValue(estado.midiendo ? "midiendo" : "")
             .accessibilityIdentifier("boton-medir")
             if let m = estado.velocidad, let v = estado.veredictoVelocidad {
-                TarjetaVeredicto(veredicto: v, grande: true, identificador: "velocidad")
-                Text("Bajada \(Int(m.bajadaMbps)) Mb/s · Subida \(Int(m.subidaMbps)) Mb/s · \(m.porCable ? "por cable" : "por Wi-Fi")")
-                    .foregroundStyle(.secondary)
-                if let l = m.latenciaMs { TarjetaVeredicto(veredicto: Diagnostico.latencia(l)) }
+                Group {
+                    TarjetaVeredicto(veredicto: v, grande: true, identificador: "velocidad")
+                    Text("Bajada \(Int(m.bajadaMbps)) Mb/s · Subida \(Int(m.subidaMbps)) Mb/s · \(m.porCable ? "por cable" : "por Wi-Fi")")
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                    if let l = m.latenciaMs { TarjetaVeredicto(veredicto: Diagnostico.latencia(l)) }
+                }
+                .transition(reducir ? .opacity : .scale(scale: 0.96, anchor: .top).combined(with: .opacity))
             }
         }
+        .animation(Movimiento.animacion(Movimiento.muelleVivo, reducir: reducir), value: estado.velocidad?.fecha)
     }
 }
 
@@ -193,14 +212,69 @@ struct VistaRouter: View {
 
 struct VistaBarraMenu: View {
     @Environment(EstadoApp.self) private var estado
+    @Environment(\.openWindow) private var abrirVentana
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @State private var aparecido = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TarjetaVeredicto(veredicto: estado.resumen)
-            Text("\(estado.aparatos.count) aparatos conectados").font(.caption)
-            Button("Revisar ahora") { Task { await estado.revisar() } }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Semaforo(nivel: estado.resumen.nivel, tamano: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(estado.resumen.titulo).font(.headline)
+                        .accessibilityIdentifier("barra-semaforo")
+                    Text(estado.revisando ? "Revisando…" : "Revisada hace un momento")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            GrupoCristal(separacion: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Quién está en casa · \(estado.aparatos.count)")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 6).padding(.bottom, 2)
+                    ForEach(Array(estado.aparatos.prefix(8).enumerated()), id: \.element.id) { indice, a in
+                        let id = Fabricantes.identificar(mac: a.mac, nombreDeRed: a.nombreDeRed, conexion: a.conexion)
+                        HStack(spacing: 8) {
+                            Image(systemName: id.tipo.simbolo).frame(width: 22).foregroundStyle(.tint)
+                            Text(id.nombre).lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(a.conexion.descripcion).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .entraEnFila(indice, aparecido: aparecido, reducir: reducir)
+                    }
+                }
+                .padding(8)
+                .cristal(radio: 14, tipo: .claro)
+                HStack(spacing: 8) {
+                    bloque("Seguridad", estado.informeSeguridad.map { "\($0.nota)/10" } ?? "—")
+                    bloque("Señal Wi-Fi", estado.wifi.map { CalidadSenal.de(dBm: $0.senalDBm).nombre.capitalized } ?? "—")
+                }
+            }
+            HStack {
+                Button("Revisar ahora") { Task { await estado.revisar() } }
+                    .botonCristal()
+                Spacer()
+                Button("Abrir la ventana") {
+                    abrirVentana(id: "principal")
+                    NSApp.activate()
+                }
+                .botonPrincipal()
+            }
         }
-        .padding()
+        .padding(14)
         .frame(width: 340)
+        .onAppear { aparecido = true }
+        .onDisappear { aparecido = false }
+    }
+
+    private func bloque(_ titulo: String, _ valor: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo).font(.caption).foregroundStyle(.secondary)
+            Text(valor).font(.title3.bold()).contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .cristal(radio: 14, tipo: .claro)
     }
 }
