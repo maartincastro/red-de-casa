@@ -50,7 +50,7 @@ jobs:
 
   video:
     name: Vídeo de la app (demo en claro y oscuro)
-    needs: logica
+    needs: privacidad
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
