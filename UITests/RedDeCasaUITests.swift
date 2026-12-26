@@ -8,8 +8,7 @@ final class RedDeCasaUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // --pruebas: sin animaciones que no acaban (XCUITest espera a que la app esté quieta).
-        // -ApplePersistenceIgnoreState: que macOS no restaure un estado sin ventanas.
-        app.launchArguments = ["--demo", "--pruebas", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["--demo", "--pruebas"]
         app.launch()
     }
 
@@ -74,7 +73,7 @@ final class RedDeCasaOscuroUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--demo", "--pruebas", "--oscuro", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["--demo", "--pruebas", "--oscuro"]
         app.launch()
     }
 
