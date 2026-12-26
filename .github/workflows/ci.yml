@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  privacidad:
+    name: Guardián de privacidad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/guardian-privacidad.sh --probar
+      - run: scripts/guardian-privacidad.sh --todo
+
+  logica:
+    name: Pruebas de la lógica
+    needs: privacidad
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode más reciente
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && swift --version
+      - run: cd Paquetes/RedKit && swift test
+
+  e2e:
+    name: Pruebas de punta a punta (app en modo demo)
+    needs: logica
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode más reciente
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - run: brew install xcodegen
+      - run: ./red e2e
+      - name: Resultados si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-e2e
+          path: .build/dd/Logs/Test/*.xcresult

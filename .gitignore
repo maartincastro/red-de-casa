@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+*.xcodeproj/
+DerivedData/
+*.xcresult
+.DS_Store
+# Capturas o respuestas reales del router: nunca al repo (solo fixtures limpiadas a mano).
+capturas-reales/

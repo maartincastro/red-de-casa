@@ -1,0 +1,64 @@
+# El proyecto de Xcode se genera desde aquí (./red generar). No se edita RedDeCasa.xcodeproj a mano.
+name: RedDeCasa
+options:
+  bundleIdPrefix: dev.mrtin
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+  configs:
+    Release:
+      ENABLE_HARDENED_RUNTIME: YES
+packages:
+  RedKit:
+    path: Paquetes/RedKit
+targets:
+  RedDeCasa:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: RedKit
+      - sdk: CoreWLAN.framework
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Red de casa
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.utilities
+        NSLocalNetworkUsageDescription: Red de casa habla con tu router y mira qué aparatos hay en tu red. Nada sale de tu Mac.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.mrtin.red-de-casa
+        PRODUCT_NAME: Red de casa
+        # Sin sandbox: necesita ejecutar networkQuality y arp, que vienen con macOS.
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+  RedDeCasaUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [UITests]
+    dependencies:
+      - target: RedDeCasa
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.mrtin.red-de-casa.uitests
+        TEST_TARGET_NAME: RedDeCasa
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  RedDeCasa:
+    build:
+      targets:
+        RedDeCasa: all
+    test:
+      targets:
+        - RedDeCasaUITests

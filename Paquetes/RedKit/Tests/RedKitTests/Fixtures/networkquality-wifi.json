@@ -1,0 +1,13 @@
+{
+  "base_rtt": 49.4118766784668,
+  "dl_throughput": 712586304,
+  "ul_throughput": 95093608,
+  "dl_flows": 12,
+  "ul_flows": 16,
+  "interface_name": "en0",
+  "responsiveness": 451.6860046386719,
+  "start_date": "2026-12-26 18:40:54.459",
+  "end_date": "2026-12-26 18:41:14.633",
+  "test_endpoint": "defra3-edge-bx-006.aaplimg.com",
+  "os_version": "Version 26.4 (Build 25E246)"
+}
