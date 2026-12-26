@@ -24,7 +24,7 @@ jobs:
   logica:
     name: Pruebas de la lógica
     needs: privacidad
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Xcode más reciente
@@ -34,7 +34,7 @@ jobs:
   e2e:
     name: Pruebas de punta a punta (app en modo demo)
     needs: logica
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Xcode más reciente
