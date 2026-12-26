@@ -9,10 +9,12 @@ struct VistaInicio: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Encabezado(titulo: "Tu red, en claro", subtitulo: "Lo que pasa por tu router, explicado para cualquiera.")
+                .aparece(0)
             if estado.revisando && estado.wifi == nil {
                 ProgressView("Revisando tu red…")
             } else {
                 TarjetaVeredicto(veredicto: estado.resumen, grande: true, identificador: "semaforo")
+                    .aparece(1)
             }
             if let error = estado.error {
                 Label(error, systemImage: "exclamationmark.bubble").foregroundStyle(.orange)
@@ -20,24 +22,30 @@ struct VistaInicio: View {
             GrupoCristal(separacion: 12) {
                 Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                     GridRow {
-                        atajo(.aparatos, valor: "\(estado.aparatos.count)", texto: "aparatos conectados")
-                        atajo(.seguridad, valor: estado.informeSeguridad.map { "\($0.nota)/10" } ?? "—", texto: "nota de seguridad")
+                        atajo(.aparatos, orden: 2, numero: Double(estado.aparatos.count), texto: "aparatos conectados")
+                        atajo(.seguridad, orden: 3, numero: estado.informeSeguridad.map { Double($0.nota) }, sufijo: "/10", texto: "nota de seguridad")
                     }
                     GridRow {
-                        atajo(.velocidad, valor: estado.velocidad.map { "\(Int($0.bajadaMbps)) Mb/s" } ?? "Medir", texto: "de bajada")
-                        atajo(.wifi, valor: estado.wifi.map { "\($0.senalDBm) dBm" } ?? "—", texto: "señal Wi-Fi")
+                        atajo(.velocidad, orden: 4, numero: estado.velocidad?.bajadaMbps, sufijo: " Mb/s", vacio: "Medir", texto: "de bajada")
+                        atajo(.wifi, orden: 5, numero: estado.wifi.map { Double($0.senalDBm) }, sufijo: " dBm", texto: "señal Wi-Fi")
                     }
                 }
             }
         }
     }
 
-    private func atajo(_ s: Seccion, valor: String, texto: String) -> some View {
+    private func atajo(_ s: Seccion, orden: Int, numero: Double?, sufijo: String = "", vacio: String = "—", texto: String) -> some View {
         Button { seccion = s } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Label(s.titulo, systemImage: s.simbolo).font(.caption).foregroundStyle(.secondary)
-                Text(valor).font(.title2.bold().monospacedDigit())
-                    .contentTransition(.numericText())
+                Group {
+                    if let numero {
+                        Contador(valor: numero) { "\(Int($0.rounded()))\(sufijo)" }
+                    } else {
+                        Text(vacio)
+                    }
+                }
+                .font(.title2.bold())
                 Text(texto).font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,6 +54,8 @@ struct VistaInicio: View {
             .cristal(radio: 16, interactivo: true)
         }
         .buttonStyle(.plain)
+        .seEleva()
+        .aparece(orden)
         .accessibilityIdentifier("atajo-\(s.rawValue)")
     }
 }
@@ -53,14 +63,13 @@ struct VistaInicio: View {
 struct VistaAparatos: View {
     @Environment(EstadoApp.self) private var estado
     @State private var detalles = false
-    @State private var aparecido = false
-    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Encabezado(titulo: "Quién está en casa", subtitulo: estado.hayRouter
                 ? "Lo que el router dice que está conectado ahora."
                 : "Lo que tu Mac ha visto en la red hace poco. Conecta tu router en «Mi router» para verlo todo.")
+                .aparece(0)
             Toggle("Ver detalles técnicos (IP y MAC)", isOn: $detalles).toggleStyle(.switch)
             ForEach(Array(estado.aparatos.enumerated()), id: \.element.id) { indice, a in
                 let id = Fabricantes.identificar(mac: a.mac, nombreDeRed: a.nombreDeRed, conexion: a.conexion)
@@ -82,7 +91,8 @@ struct VistaAparatos: View {
                 }
                 .padding(10)
                 .cristal(radio: 12)
-                .entraEnFila(indice, aparecido: aparecido, reducir: reducir)
+                .seEleva()
+                .aparece(indice + 1)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("aparato")
             }
@@ -91,7 +101,6 @@ struct VistaAparatos: View {
             }
             HStack { Text("¿Qué es una"); Termino(palabra: "MAC"); Text("?") }.font(.caption)
         }
-        .onAppear { aparecido = true }
     }
 }
 
@@ -101,9 +110,13 @@ struct VistaSeguridad: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Encabezado(titulo: "¿Estoy seguro?", subtitulo: "Reviso tu router como lo haría un técnico, y te lo cuento sin jerga.")
+                .aparece(0)
             if let informe = estado.informeSeguridad {
                 TarjetaVeredicto(veredicto: informe.resumen, grande: true, identificador: "seguridad-resumen")
-                ForEach(informe.hallazgos) { TarjetaVeredicto(veredicto: $0) }
+                    .aparece(1)
+                ForEach(Array(informe.hallazgos.enumerated()), id: \.element.id) { i, h in
+                    TarjetaVeredicto(veredicto: h).seEleva().aparece(i + 2)
+                }
                 HStack { Termino(palabra: "UPnP"); Termino(palabra: "DMZ"); Termino(palabra: "WPA2") }.font(.caption)
             } else {
                 Text("Para revisar la seguridad necesito entrar en tu router. Hazlo en «Mi router».")
@@ -122,6 +135,11 @@ struct VistaVelocidad: View {
         @Bindable var estado = estado
         VStack(alignment: .leading, spacing: 14) {
             Encabezado(titulo: "¿Me dan lo que pago?", subtitulo: "Una prueba de velocidad comparada con tu tarifa.")
+                .aparece(0)
+            Velocimetro(midiendo: estado.midiendo, bajadaMbps: estado.velocidad?.bajadaMbps,
+                        tarifaMbps: estado.tarifaMbps, nivel: estado.veredictoVelocidad?.nivel ?? .bien)
+                .frame(maxWidth: .infinity)
+                .aparece(1)
             HStack {
                 Text("Tengo contratados")
                 TextField("1000", value: $estado.tarifaMbps, format: .number)
@@ -161,9 +179,15 @@ struct VistaWiFi: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Encabezado(titulo: "Mi Wi-Fi", subtitulo: "Cómo le llega el Wi-Fi a este Mac ahora mismo.")
+            HStack(alignment: .top) {
+                Encabezado(titulo: "Mi Wi-Fi", subtitulo: "Cómo le llega el Wi-Fi a este Mac ahora mismo.")
+                Spacer()
+                if let w = estado.wifi { BarrasWiFi(dBm: w.senalDBm) }
+            }
+            .aparece(0)
             if let w = estado.wifi, let v = estado.veredictoWiFi {
                 TarjetaVeredicto(veredicto: v, grande: true, identificador: "wifi")
+                    .aparece(1)
                 Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
                     GridRow { Termino(palabra: "dBm"); Text("\(w.senalDBm) dBm (ruido \(w.ruidoDBm) dBm)") }
                     GridRow { Termino(palabra: "canal"); Text("\(w.canal), \(w.anchoMHz) MHz") }

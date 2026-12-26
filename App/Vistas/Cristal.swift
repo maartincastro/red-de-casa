@@ -85,16 +85,45 @@ struct Semaforo: View {
     var tamano: CGFloat = 64
     @Environment(\.accessibilityReduceMotion) private var reducir
 
+    /// Late como un corazón (dos golpes y pausa) y en cada latido sale una onda hacia fuera.
+    /// Quieto con «Reducir movimiento» y en las pruebas (`--pruebas`).
+    private var late: Bool { !(reducir || Movimiento.sinBucles) }
+
     var body: some View {
         ZStack {
-            halo
-            Image(systemName: nivel.simboloSemaforo)
-                .font(.system(size: tamano * 0.42, weight: .bold))
-                .foregroundStyle(.white)
-                .contentTransition(.symbolEffect(.replace))
-                .modifier(AvisoSiEmpeora(nivel: nivel))
-                .frame(width: tamano, height: tamano)
-                .cristal(Circle(), tinte: nivel.color.opacity(0.75))
+            if late {
+                bola.keyframeAnimator(initialValue: Latido(), repeating: true) { contenido, v in
+                    contenido
+                        .scaleEffect(v.escala)
+                        .background {
+                            Circle().fill(nivel.color.opacity(0.45))
+                                .scaleEffect(v.onda)
+                                .opacity(v.brillo)
+                        }
+                } keyframes: { _ in
+                    KeyframeTrack(\.escala) {
+                        SpringKeyframe(1.10, duration: 0.14, spring: .snappy)
+                        SpringKeyframe(1.00, duration: 0.16)
+                        SpringKeyframe(1.06, duration: 0.14, spring: .snappy)
+                        SpringKeyframe(1.00, duration: 0.26)
+                        LinearKeyframe(1.00, duration: 0.9)
+                    }
+                    KeyframeTrack(\.onda) {
+                        LinearKeyframe(1.0, duration: 0.05)
+                        CubicKeyframe(1.75, duration: 1.1)
+                        LinearKeyframe(1.0, duration: 0.45)
+                    }
+                    KeyframeTrack(\.brillo) {
+                        LinearKeyframe(0.75, duration: 0.05)
+                        CubicKeyframe(0.0, duration: 1.1)
+                        LinearKeyframe(0.0, duration: 0.45)
+                    }
+                }
+            } else {
+                Circle().fill(nivel.color.opacity(0.35))
+                    .frame(width: tamano * 1.15, height: tamano * 1.15).opacity(0.5)
+                bola
+            }
         }
         .frame(width: tamano * 1.35, height: tamano * 1.35)
         .animation(Movimiento.animacion(Movimiento.muelle, reducir: reducir), value: nivel)
@@ -102,18 +131,21 @@ struct Semaforo: View {
         .accessibilityLabel(nivel.nombre)
     }
 
-    @ViewBuilder
-    private var halo: some View {
-        let circulo = Circle().fill(nivel.color.opacity(0.35))
-        if reducir || Movimiento.sinBucles {
-            circulo.frame(width: tamano * 1.15, height: tamano * 1.15).opacity(0.5)
-        } else {
-            circulo.phaseAnimator([false, true]) { c, fuera in
-                c.scaleEffect(fuera ? 1.32 : 1.05).opacity(fuera ? 0.15 : 0.55)
-            } animation: { _ in .easeInOut(duration: 1.6) }
+    private var bola: some View {
+        Image(systemName: nivel.simboloSemaforo)
+            .font(.system(size: tamano * 0.42, weight: .bold))
+            .foregroundStyle(.white)
+            .contentTransition(.symbolEffect(.replace))
+            .modifier(AvisoSiEmpeora(nivel: nivel))
             .frame(width: tamano, height: tamano)
-        }
+            .cristal(Circle(), tinte: nivel.color.opacity(0.75))
     }
+}
+
+private struct Latido {
+    var escala: CGFloat = 1
+    var onda: CGFloat = 1
+    var brillo: Double = 0
 }
 
 /// El icono se menea una vez cuando la red empeora; nunca al mejorar.
@@ -146,23 +178,6 @@ extension Nivel {
         case .atencion: "exclamationmark"
         case .problema: "xmark"
         }
-    }
-}
-
-/// Fondo suave de color detrás del contenido, para que el cristal tenga algo que mostrar.
-struct FondoVivo: View {
-    let nivel: Nivel
-    @Environment(\.colorScheme) private var esquema
-
-    var body: some View {
-        let fuerza = esquema == .dark ? 0.30 : 0.18
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-            RadialGradient(colors: [nivel.color.opacity(fuerza), .clear], center: .topLeading, startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Color.accentColor.opacity(fuerza * 0.8), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 600)
-        }
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.6), value: nivel)
     }
 }
 

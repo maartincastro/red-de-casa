@@ -87,6 +87,7 @@ struct VistaPrincipal: View {
             }
             .animation(Movimiento.animacion(Movimiento.muelle, reducir: reducir), value: estado.resumen.nivel)
             .background { FondoVivo(nivel: estado.resumen.nivel) }
+            .task { await Recorrido.hacer(ir: { seccion = $0 }, estado: estado) }
             .toolbar {
                 Button {
                     Task { await estado.revisar() }

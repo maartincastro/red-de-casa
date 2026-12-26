@@ -47,3 +47,35 @@ jobs:
         with:
           name: resultados-e2e
           path: .build/dd/Logs/Test/*.xcresult
+
+  video:
+    name: Vídeo de la app (demo en claro y oscuro)
+    needs: logica
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode más reciente
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - run: brew install xcodegen
+      - name: Compilar
+        run: |
+          xcodegen generate -q
+          xcodebuild -project RedDeCasa.xcodeproj -scheme RedDeCasa -destination 'platform=macOS' -derivedDataPath .build/dd -quiet build
+      - name: Grabar el recorrido (solo la casa inventada de la demo)
+        run: |
+          mkdir -p video
+          APP=".build/dd/Build/Products/Debug/Red de casa.app"
+          for modo in claro oscuro; do
+            screencapture -v -V 26 -x "video/recorrido-$modo.mov" &
+            GRABA=$!
+            sleep 2
+            open -W -n "$APP" --args --demo --$modo --recorrido
+            wait $GRABA || true
+          done
+          ls -la video
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-recorrido
+          path: video/
+          retention-days: 14
+

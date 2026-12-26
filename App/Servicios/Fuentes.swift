@@ -22,7 +22,8 @@ struct FuenteDemo: FuenteDatos {
     func aparatos(router: CredencialesRouter?) async throws -> [Aparato] { Demo.aparatos }
     func configuracionRouter(_ credenciales: CredencialesRouter) async throws -> ConfiguracionRouter { Demo.router }
     func medirVelocidad() async throws -> MedicionVelocidad {
-        try await Task.sleep(for: .milliseconds(400))
+        // En el recorrido del vídeo tarda más, para que se vea el velocímetro girando.
+        try await Task.sleep(for: .milliseconds(Recorrido.activo ? 2600 : 400))
         return Demo.velocidad
     }
 }
