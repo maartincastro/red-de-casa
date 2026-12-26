@@ -62,18 +62,25 @@ jobs:
           xcodegen generate -q
           xcodebuild -project RedDeCasa.xcodeproj -scheme RedDeCasa -destination 'platform=macOS' -derivedDataPath .build/dd -quiet build
       - name: Grabar el recorrido (solo la casa inventada de la demo)
+        timeout-minutes: 6
         run: |
           mkdir -p video
           APP=".build/dd/Build/Products/Debug/Red de casa.app"
           for modo in claro oscuro; do
-            screencapture -v -V 26 -x "video/recorrido-$modo.mov" &
+            screencapture -v -V 26 -x "video/recorrido-$modo.mov" > "video/screencapture-$modo.log" 2>&1 &
             GRABA=$!
             sleep 2
-            open -W -n "$APP" --args --demo --$modo --recorrido
-            wait $GRABA || true
+            open -n "$APP" --args --demo --$modo --recorrido
+            sleep 8
+            screencapture -x "video/foto-$modo.png" || echo "sin foto"
+            sleep 22
+            pkill -f "Red de casa.app/Contents/MacOS" || true
+            kill $GRABA 2>/dev/null || true
+            sleep 2
           done
           ls -la video
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: video-recorrido
           path: video/
