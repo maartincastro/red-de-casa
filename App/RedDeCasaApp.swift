@@ -53,10 +53,12 @@ enum Seccion: String, CaseIterable, Identifiable {
 struct VistaPrincipal: View {
     @Environment(EstadoApp.self) private var estado
     @State private var seccion: Seccion? = .inicio
+    // En el recorrido grabado la barra lateral se queda abierta: es lo que enseña las pestañas.
+    @State private var columnas: NavigationSplitViewVisibility = Recorrido.activo ? .all : .automatic
     @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnas) {
             List(Seccion.allCases, selection: $seccion) { s in
                 Label(s.titulo, systemImage: s.simbolo).tag(s)
                     .accessibilityIdentifier("seccion-\(s.rawValue)")
