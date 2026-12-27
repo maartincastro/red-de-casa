@@ -7,7 +7,8 @@ final class RedDeCasaUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--demo"]
+        // --pruebas: sin animaciones que no acaban (XCUITest espera a que la app esté quieta).
+        app.launchArguments = ["--demo", "--pruebas"]
         app.launch()
     }
 
@@ -62,5 +63,31 @@ final class RedDeCasaUITests: XCTestCase {
         let semaforo = texto("semaforo-titulo")
         XCTAssertTrue(semaforo.waitForExistence(timeout: 5))
         XCTAssertEqual(semaforo.value as? String ?? semaforo.label, frase, "la portada recoge lo peor que se sabe")
+    }
+}
+
+/// La misma app en modo oscuro: se abre con `--oscuro` desde el principio.
+final class RedDeCasaOscuroUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--demo", "--pruebas", "--oscuro"]
+        app.launch()
+    }
+
+    override func tearDown() {
+        app.terminate()
+    }
+
+    func testEnModoOscuroTambienSeLeeYSeUsa() {
+        let semaforo = app.staticTexts["semaforo-titulo"].firstMatch
+        XCTAssertTrue(semaforo.waitForExistence(timeout: 10))
+        XCTAssertEqual(semaforo.value as? String ?? semaforo.label, "Tu red está bien")
+        let fila = app.descendants(matching: .any)["seccion-aparatos"].firstMatch
+        XCTAssertTrue(fila.waitForExistence(timeout: 5))
+        fila.click()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "aparato").firstMatch.waitForExistence(timeout: 5))
     }
 }

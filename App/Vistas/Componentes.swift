@@ -26,14 +26,20 @@ struct TarjetaVeredicto: View {
     var identificador: String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: veredicto.nivel.simbolo)
-                .font(grande ? .largeTitle : .title2)
-                .foregroundStyle(veredicto.nivel.color)
-                .accessibilityLabel(veredicto.nivel.nombre)
+        HStack(alignment: grande ? .center : .top, spacing: 14) {
+            if grande {
+                Semaforo(nivel: veredicto.nivel, tamano: 52)
+            } else {
+                Image(systemName: veredicto.nivel.simbolo)
+                    .font(.title2)
+                    .foregroundStyle(veredicto.nivel.color)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityLabel(veredicto.nivel.nombre)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text(veredicto.titulo)
                     .font(grande ? .title.bold() : .headline)
+                    .contentTransition(.opacity)
                     .accessibilityIdentifier(identificador.map { "\($0)-titulo" } ?? "")
                 Text(veredicto.explicacion).foregroundStyle(.secondary)
                 if let consejo = veredicto.consejo {
@@ -43,9 +49,8 @@ struct TarjetaVeredicto: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(grande ? 20 : 14)
-        .background(veredicto.nivel.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(veredicto.nivel.color.opacity(0.25)))
+        .padding(grande ? 18 : 14)
+        .cristal(radio: grande ? 20 : 14, tinte: veredicto.nivel.color.opacity(grande ? 0.16 : 0.10))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identificador ?? "")
     }

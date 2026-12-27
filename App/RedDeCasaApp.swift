@@ -6,14 +6,16 @@ struct RedDeCasaApp: App {
     @State private var estado = EstadoApp(demo: CommandLine.arguments.contains("--demo"))
 
     var body: some Scene {
-        WindowGroup("Red de casa") {
+        WindowGroup("Red de casa", id: "principal") {
             VistaPrincipal()
                 .environment(estado)
+                .preferredColorScheme(AspectoForzado.esquema)
                 .frame(minWidth: 760, minHeight: 520)
                 .task { await estado.revisar() }
         }
         MenuBarExtra {
             VistaBarraMenu().environment(estado)
+                .preferredColorScheme(AspectoForzado.esquema)
         } label: {
             Image(systemName: estado.resumen.nivel.simbolo)
         }
@@ -51,6 +53,7 @@ enum Seccion: String, CaseIterable, Identifiable {
 struct VistaPrincipal: View {
     @Environment(EstadoApp.self) private var estado
     @State private var seccion: Seccion? = .inicio
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
         NavigationSplitView {
@@ -82,6 +85,9 @@ struct VistaPrincipal: View {
                 .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .animation(Movimiento.animacion(Movimiento.muelle, reducir: reducir), value: estado.resumen.nivel)
+            .background { FondoVivo(nivel: estado.resumen.nivel) }
+            .task { await Recorrido.hacer(ir: { seccion = $0 }, estado: estado) }
             .toolbar {
                 Button {
                     Task { await estado.revisar() }
